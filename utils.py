@@ -1,7 +1,6 @@
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-import huffmancodec
 
 def min_join_entropy(val1, val2):
     size = len(val1)
@@ -29,23 +28,28 @@ def frequency(val, alphabet):
         freq[i] += 1
     return freq
 
+def entropy(values):
+    # Limite teorico: numero medio de bits por simbolo
+    _, counts = np.unique(values, return_counts=True)
+    prob = counts / counts.sum()
+    return -np.sum(prob * np.log2(prob))
+
 def binning(values, window):
-    # Para cada janela de valores, encontrar o valor mais frequente e substituir todos os valores na janela por ele
+    # Para cada intervalo de simbolos do alfabeto ([0, window[, [window, 2*window[, ...),
+    # substituir todos os valores desse intervalo pelo simbolo mais frequente
 
     freq = frequency(values,65536)
-    new_values = np.zeros(values.size, dtype=np.uint16)
+    new_values = values.copy()
 
-    for i in range(0,values.size,window):
-        window_values = values[i:i+window]
-        window_freq = freq[window_values]
-        most_freq = np.argmax(window_freq)
-        new_values[i:i+window] = most_freq
+    for start in np.unique(values // window) * window:
+        most_freq = start + np.argmax(freq[start:start+window])
+        new_values[(values >= start) & (values < start + window)] = most_freq
     return new_values
 
 def plot_values(title, values):
     plt.xlabel(title)
     plt.ylabel("Count")
     freq = frequency(values,65536)
-    freq = freq[freq>0]
-    plt.bar(np.arange(freq.size), freq, color='red')
+    symbols = np.nonzero(freq)[0]
+    plt.bar(symbols, freq[symbols], color='red')
     plt.show()
